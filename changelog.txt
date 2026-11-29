@@ -1,4 +1,7 @@
 === Sidcraft Page Builder: full changelog ===
+= 2.4.4 =
+* Fix: the blue selection outline, resize handles and grid track bars no longer stay behind at the old place after a container is moved or the canvas changes while a unit is selected (they used to disappear only when you clicked on the canvas). They now follow the selected unit whenever the canvas content or size changes, including repaints that finish late.
+
 = 2.4.2 =
 * Fix: the editor canvas repaints at once after a unit is moved or dropped, so no marks are left behind until you click.
 * Fix: the Flip Box keeps its text and Read more button inside the card on the front end. Its text no longer takes the theme's heading and link sizes, and the card grows with its text.

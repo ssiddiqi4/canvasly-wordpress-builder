@@ -5,7 +5,7 @@ Tags: page builder, drag and drop, landing page, website builder, templates
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.4.3
+Stable tag: 2.4.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -359,6 +359,9 @@ Read the [documentation](https://canvasly.pro/sidcraft/overview.html) or [contac
 9. **AI Chat Bot can read any live URL and recreate the layout using native Sidcraft blocks. Whether you're migrating from another page builder or adapting a design you love, it’s easier than ever.  
 
 == Changelog ==
+
+= 2.4.4 =
+* Fix: the blue selection outline, resize handles and grid track bars no longer stay behind at the old place after a container is moved or the canvas changes while a unit is selected (they used to disappear only when you clicked on the canvas). They now follow the selected unit whenever the canvas content or size changes, including repaints that finish late.
 
 = 2.4.3 =
 * New: a "More from Sidcraft" card with links to the author's other free plugins on WordPress.org (on the dashboard sidebar). It is plain text and links; nothing is fetched or sent.

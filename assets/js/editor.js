@@ -10455,7 +10455,54 @@
       app.render = function() {
         oldRender123();
         if (!lb123Resize) requestAnimationFrame(lb123Install);
+      requestAnimationFrame(lb123Watch);
       };
+      
+const lb123IsHandle = (n) => {
+  if (!n || n.nodeType !== 1) return false;
+  const c = n.getAttribute("class") || "";
+  return /(^|\s)(lb123-|lb26-|lb-tiny-)/.test(c);
+};
+let lb123Timer = 0;
+// Handles are placed from the selected unit's position at one moment. When the canvas settles afterwards
+// (a moved container, images or fonts loading, a repaint that was deferred), they would keep the old place
+// until the next click. Re-place them whenever the canvas content or size changes.
+const lb123Later = () => {
+  clearTimeout(lb123Timer);
+  lb123Timer = setTimeout(() => {
+    if (!lb123Resize) lb123Install();
+  }, 70);
+};
+const lb123Watch = () => {
+  const fd = lb123Doc();
+  if (!fd || !fd.body || fd.__lb123Watch) return;
+  fd.__lb123Watch = true;
+  if (typeof MutationObserver === "function") {
+    new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === "attributes" && (r.target === fd.body || r.target === fd.documentElement)) continue;
+        if (lb123IsHandle(r.target) || (r.target.closest && r.target.closest(".lb123-box-handle,.lb123-grid-track-handle,.lb123-resize-handle"))) continue;
+        const nodes = [...r.addedNodes, ...r.removedNodes];
+        if (r.type === "childList" && nodes.length && nodes.every(lb123IsHandle)) continue;
+        lb123Later();
+        return;
+      }
+    }).observe(fd.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+  }
+  const view = fd.defaultView;
+  if (view && typeof view.ResizeObserver === "function") new view.ResizeObserver(lb123Later).observe(fd.body);
+};
+['lbNudgeCanvasRepaint', 'lbPaintCanvas'].forEach((name) => {
+  const prev = app[name];
+  if (typeof prev !== "function") return;
+  app[name] = function () {
+    const out = prev.apply(this, arguments);
+    lb123Later();
+    return out;
+  };
+});
+
+      lb123Watch();
       lb123Bind();
     })();
     (function() {
