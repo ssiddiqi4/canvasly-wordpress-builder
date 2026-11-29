@@ -1,4 +1,7 @@
 === Sidcraft Page Builder: full changelog ===
+= 2.4.5 =
+* Fix: a Grid unit no longer shows empty rows in the editor. The editor used to draw three rows for any Grid whose rows were not set, so a hero or card grid from the Redesign wizard showed extra empty rows (and dashed empty cells) that are not on the published page, and the grid was several times taller than the page. The editor now draws the rows exactly as the page does: the rows you set, or just as many as the units need. An empty Grid still shows empty rows to drop units into.
+
 = 2.4.4 =
 * Fix: the blue selection outline, resize handles and grid track bars no longer stay behind at the old place after a container is moved or the canvas changes while a unit is selected (they used to disappear only when you clicked on the canvas). They now follow the selected unit whenever the canvas content or size changes, including repaints that finish late.
 

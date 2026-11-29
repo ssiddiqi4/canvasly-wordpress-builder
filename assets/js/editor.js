@@ -2700,7 +2700,8 @@
           const gc = /^\d+$/.test(gcRaw) ? `repeat(${Math.max(1, Math.min(24, parseInt(gcRaw, 10)))},minmax(${app.esc(app.resp(s.min_column || "0px"))},1fr))` : gcRaw;
           const gr = /^\d+$/.test(grRaw) ? `repeat(${Math.max(1, Math.min(24, parseInt(grRaw, 10)))},minmax(${app.esc(app.resp(s.min_row || "0px"))},1fr))` : grRaw;
           put("grid-template-columns", gc || `repeat(${cols},minmax(${app.esc(app.resp(s.min_column || "0px"))},1fr))`);
-          put("grid-template-rows", gr || `repeat(${rows},minmax(${app.esc(app.resp(s.min_row || "0px"))},1fr))`);
+          // As on the published page: rows only when they are set. Empty rows to drop into exist only while the grid is empty.
+          if (gr || /^\d+$/.test(rowRaw) || !(n.children || []).length) put("grid-template-rows", gr || `repeat(${rows},minmax(${app.esc(app.resp(s.min_row || "0px"))},1fr))`);
           put("grid-auto-flow", app.resp(s.auto_flow) || "row");
           put("grid-auto-columns", app.resp(s.grid_auto_columns) || "auto");
           put("grid-auto-rows", app.resp(s.grid_auto_rows || s.min_row) || "auto");

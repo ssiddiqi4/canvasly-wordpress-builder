@@ -441,7 +441,11 @@ function installControls() {
         const cols = Math.max(1, Math.min(24, parseInt(app.resp(s.columns || 2), 10) || 2));
         const rows = Math.max(1, Math.min(24, parseInt(app.resp(s.grid_rows || s.rows || 3), 10) || 3));
         put("grid-template-columns", cc || `repeat(${cols},minmax(0,1fr))`);
-        put("grid-template-rows", rr || `repeat(${rows},minmax(0,1fr))`);
+        // Rows as on the published page: the stored rows, or rows that fit the units.
+        // Empty rows to drop into exist only while the grid is empty.
+        const rowsSet = rr || (app.resp(s.grid_rows) ? `repeat(${rows},auto)` : "");
+        if (rowsSet) put("grid-template-rows", rowsSet);
+        else if (!(n.children || []).length) put("grid-template-rows", `repeat(${rows},minmax(48px,auto))`);
         put("grid-auto-flow", app.resp(s.auto_flow) || "row");
         put("grid-auto-columns", app.resp(s.grid_auto_columns) || "auto");
         put("grid-auto-rows", app.resp(s.grid_auto_rows) || "auto");
@@ -473,7 +477,8 @@ function installControls() {
           ? `repeat(${Math.max(1, Math.min(24, parseInt(grRaw, 10)))},minmax(${app.esc(app.resp(s.min_row || "0px"))},1fr))`
           : grRaw;
         put("grid-template-columns", gc || `repeat(${cols},minmax(${app.esc(app.resp(s.min_column || "0px"))},1fr))`);
-        put("grid-template-rows", gr || `repeat(${rows},minmax(${app.esc(app.resp(s.min_row || "0px"))},1fr))`);
+        // As on the published page: rows only when they are set. Empty rows to drop into exist only while the grid is empty.
+        if (gr || /^\d+$/.test(rowRaw) || !(n.children || []).length) put("grid-template-rows", gr || `repeat(${rows},minmax(${app.esc(app.resp(s.min_row || "0px"))},1fr))`);
         put("grid-auto-flow", app.resp(s.auto_flow) || "row");
         put("grid-auto-columns", app.resp(s.grid_auto_columns) || "auto");
         put("grid-auto-rows", app.resp(s.grid_auto_rows || s.min_row) || "auto");
