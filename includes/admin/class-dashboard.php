@@ -333,6 +333,7 @@ class Dashboard {
 			}
 			echo '</ul></section>';
 		}
+		OtherPlugins::render( 'sidcraft-page-builder' );
 		echo '</aside></div></div>';
 	}
 
