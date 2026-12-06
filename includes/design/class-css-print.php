@@ -510,7 +510,7 @@ class CssPrint {
 		$inline_max = (int) apply_filters( 'sidcraft_page_builder_inline_global_css_max', 2048 );
 		if ( self::is_external() && strlen( $css ) <= $inline_max && function_exists( 'wp_register_style' ) && function_exists( 'wp_add_inline_style' ) ) {
 			// A handle with no file prints only its inline rules, after the frontend stylesheet it depends on.
-			wp_register_style( self::HANDLE_GLOBAL, false, array( 'sidcraft-page-builder-frontend' ), null );
+			wp_register_style( self::HANDLE_GLOBAL, false, array( 'sidcraft-page-builder-frontend' ), defined( 'SIDCRAFT_PAGE_BUILDER_VERSION' ) ? SIDCRAFT_PAGE_BUILDER_VERSION : '1' );
 			wp_enqueue_style( self::HANDLE_GLOBAL );
 			wp_add_inline_style( self::HANDLE_GLOBAL, wp_strip_all_tags( $css ) );
 			self::$enqueued_global = true;
