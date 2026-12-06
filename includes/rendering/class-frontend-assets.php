@@ -124,6 +124,19 @@ class FrontendAssets {
 			return;
 		}
 		self::enqueue_handles( UnitMap::assets( $post_id, $nodes ) );
+		self::enqueue_motion_css( $nodes );
+	}
+
+	/**
+	 * The animation CSS is not part of global.css: pages whose units have interactions load it.
+	 *
+	 * @param array $nodes
+	 * @return void
+	 */
+	private static function enqueue_motion_css( $nodes ) {
+		if ( class_exists( Interactions::class ) && class_exists( '\\SidcraftPageBuilder\\Design\\CssPrint' ) && Interactions::has( $nodes ) ) {
+			\SidcraftPageBuilder\Design\CssPrint::enqueue_motion();
+		}
 	}
 
 	/**
@@ -137,6 +150,7 @@ class FrontendAssets {
 			return;
 		}
 		self::enqueue_handles( self::collect( $nodes, $post_id ) );
+		self::enqueue_motion_css( $nodes );
 	}
 
 	/**

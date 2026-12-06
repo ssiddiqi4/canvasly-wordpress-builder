@@ -23,6 +23,8 @@ class CssPrint {
 	const META_HASH       = '_sidsyn_css_hash';
 	const GLOBAL_HASH     = 'sidcraft_page_builder_global_css_hash';
 	const HANDLE_GLOBAL   = 'sidcraft-page-builder-global';
+	const HANDLE_MOTION   = 'sidcraft-page-builder-motion';
+	const MOTION_HASH     = 'sidcraft_page_builder_motion_css_hash';
 	const MAX_REGENERATE  = 500;
 
 	private static $booted            = false;
@@ -30,6 +32,7 @@ class CssPrint {
 	private static $enqueued_file     = false;
 	private static $enqueued_posts    = array();
 	private static $inlined_global    = false;
+	private static $enqueued_motion   = false;
 
 	public static function init() {
 		UrlScheme::init();
@@ -328,7 +331,8 @@ class CssPrint {
 			$css .= GlobalClasses::css();
 		}
 		if ( class_exists( Interactions::class ) ) {
-			$css .= Interactions::css();
+			// Animation CSS is a separate file, printed only on pages whose units use interactions.
+			$css .= Interactions::css_always();
 		}
 		$css = self::minify( self::resolve_tokens( $css ) );
 		/**
@@ -425,6 +429,63 @@ class CssPrint {
 	}
 
 	/**
+	 * Compiled, minified animation CSS (keyframes and presets for unit interactions).
+	 *
+	 * @return string
+	 */
+	public static function motion_css() {
+		$css = class_exists( Interactions::class ) ? Interactions::css_motion() : '';
+		return self::minify( self::resolve_tokens( $css ) );
+	}
+
+	/**
+	 * Write `motion.css`. Returns the content hash, or empty string on failure.
+	 *
+	 * @return string
+	 */
+	public static function write_motion() {
+		$css = self::motion_css();
+		if ( $css === '' ) {
+			self::delete_file( 'motion.css' );
+			delete_option( self::MOTION_HASH );
+			return '';
+		}
+		$hash   = self::hash( $css );
+		$stored = (string) get_option( self::MOTION_HASH, '' );
+		if ( $stored === $hash && self::file_exists( 'motion.css' ) ) {
+			return $hash;
+		}
+		if ( ! self::write_file( 'motion.css', $css ) ) {
+			return '';
+		}
+		update_option( self::MOTION_HASH, $hash, false );
+		return $hash;
+	}
+
+	/**
+	 * Enqueue or inline the animation CSS. Call it for documents whose units have interactions.
+	 */
+	public static function enqueue_motion() {
+		if ( self::$enqueued_motion || ! function_exists( 'wp_enqueue_style' ) ) {
+			return;
+		}
+		self::$enqueued_motion = true;
+		wp_enqueue_style( 'sidcraft-page-builder-frontend' );
+		if ( self::is_external() ) {
+			$hash = self::write_motion();
+			$src  = self::url( 'motion.css' );
+			if ( $hash !== '' && $src !== '' && self::file_exists( 'motion.css' ) ) {
+				wp_enqueue_style( self::HANDLE_MOTION, $src, array( 'sidcraft-page-builder-frontend' ), $hash );
+				return;
+			}
+		}
+		$css = self::motion_css();
+		if ( $css !== '' && function_exists( 'wp_add_inline_style' ) ) {
+			wp_add_inline_style( 'sidcraft-page-builder-frontend', wp_strip_all_tags( $css ) );
+		}
+	}
+
+	/**
 	 * Enqueue or inline global CSS.
 	 */
 	public static function enqueue_global() {
@@ -440,6 +501,22 @@ class CssPrint {
 			return;
 		}
 		wp_enqueue_style( 'sidcraft-page-builder-frontend' );
+		/**
+		 * Filter the size in bytes under which global CSS is printed inline instead of as
+		 * its own file (a few hundred bytes cost more as a request than as markup).
+		 *
+		 * @param int $bytes Default 2048. Use 0 to always print a file.
+		 */
+		$inline_max = (int) apply_filters( 'sidcraft_page_builder_inline_global_css_max', 2048 );
+		if ( self::is_external() && strlen( $css ) <= $inline_max && function_exists( 'wp_register_style' ) && function_exists( 'wp_add_inline_style' ) ) {
+			// A handle with no file prints only its inline rules, after the frontend stylesheet it depends on.
+			wp_register_style( self::HANDLE_GLOBAL, false, array( 'sidcraft-page-builder-frontend' ), null );
+			wp_enqueue_style( self::HANDLE_GLOBAL );
+			wp_add_inline_style( self::HANDLE_GLOBAL, wp_strip_all_tags( $css ) );
+			self::$enqueued_global = true;
+			self::$enqueued_file   = true;
+			return;
+		}
 		if ( self::is_external() ) {
 			$hash = self::write_global();
 			$src  = self::url( 'global.css' );
@@ -710,7 +787,10 @@ class CssPrint {
 	 */
 	public static function invalidate_global() {
 		self::delete_file( 'global.css' );
+		self::delete_file( 'motion.css' );
 		delete_option( self::GLOBAL_HASH );
+		delete_option( self::MOTION_HASH );
+		self::$enqueued_motion = false;
 		self::$enqueued_global = false;
 		self::$enqueued_file   = false;
 		self::$inlined_global  = false;
@@ -904,6 +984,7 @@ class CssPrint {
 		self::$enqueued_file   = false;
 		self::$enqueued_posts  = array();
 		self::$inlined_global  = false;
+		self::$enqueued_motion = false;
 	}
 
 	/**

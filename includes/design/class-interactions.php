@@ -182,8 +182,26 @@ class Interactions {
 	 * Global preset CSS (keyframes + play/skip + reduced-motion + breakpoint skips).
 	 */
 	public static function css() {
-		$css  = self::base_css();
-		$css .= self::preset_css();
+		return self::base_css() . self::rest_css();
+	}
+
+	/**
+	 * Rules every page may use without an interaction on a unit: only the hover lift class.
+	 */
+	public static function css_always() {
+		return self::hover_css();
+	}
+
+	/**
+	 * Animation CSS (keyframes, presets, reduced motion). Printed only for pages whose
+	 * units have interactions; see CssPrint::enqueue_motion().
+	 */
+	public static function css_motion() {
+		return self::motion_base_css() . self::rest_css();
+	}
+
+	private static function rest_css() {
+		$css  = self::preset_css();
 		$css .= self::legacy_css();
 		$css .= self::breakpoint_skip_css();
 		$css .= self::reduced_motion_css();
@@ -191,12 +209,19 @@ class Interactions {
 	}
 
 	private static function base_css() {
+		return self::motion_base_css() . self::hover_css();
+	}
+
+	private static function hover_css() {
+		return '.lb-hover-lift{transition:transform .2s ease}.lb-hover-lift:hover{transform:translateY(-4px)}';
+	}
+
+	private static function motion_base_css() {
 		return '.lb-fx{animation-duration:var(--lb-fx-duration,.6s);animation-delay:var(--lb-fx-delay,0s);animation-timing-function:var(--lb-fx-easing,ease);animation-iteration-count:var(--lb-fx-iteration,1);animation-fill-mode:both;animation-play-state:paused}'
 			. '.lb-fx.lb-fx-play,.lb-fx.lb-fx-preview{animation-play-state:running}'
 			. '.lb-fx.lb-fx-exit{animation-direction:reverse}'
 			. '.lb-fx.lb-fx-scroll{animation-duration:1s;animation-delay:calc(var(--lb-fx-progress,0)*-1s);animation-play-state:paused;animation-timing-function:linear}'
-			. '.lb-fx.lb-fx-skip{animation:none!important;opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}'
-			. '.lb-hover-lift{transition:transform .2s ease}.lb-hover-lift:hover{transform:translateY(-4px)}';
+			. '.lb-fx.lb-fx-skip{animation:none!important;opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}';
 	}
 
 	private static function preset_css() {
