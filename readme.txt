@@ -5,7 +5,7 @@ Tags: page builder, drag and drop, landing page, website builder, templates
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.4.5
+Stable tag: 2.4.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -359,6 +359,10 @@ Read the [documentation](https://canvasly.pro/sidcraft/overview.html) or [contac
 9. **AI Chat Bot can read any live URL and recreate the layout using native Sidcraft blocks. Whether you're migrating from another page builder or adapting a design you love, it’s easier than ever.  
 
 == Changelog ==
+
+= 2.4.6 =
+* Performance: the animation and motion CSS (scroll reveals, entrance effects and similar) now loads only on pages that actually use an interaction, instead of on every page. Pages without animations load less CSS.
+* Performance: when the site-wide design CSS is tiny it is now printed inline instead of as a separate file, which removes one request from the page load.
 
 = 2.4.5 =
 * Fix: a Grid unit no longer shows empty rows in the editor. The editor used to draw three rows for any Grid whose rows were not set, so a hero or card grid from the Redesign wizard showed extra empty rows (and dashed empty cells) that are not on the published page, and the grid was several times taller than the page. The editor now draws the rows exactly as the page does: the rows you set, or just as many as the units need. An empty Grid still shows empty rows to drop units into.
