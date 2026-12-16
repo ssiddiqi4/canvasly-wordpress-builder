@@ -5,7 +5,7 @@ Tags: page builder, drag and drop, landing page, website builder, templates
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.4.6
+Stable tag: 2.4.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -359,6 +359,10 @@ Read the [documentation](https://canvasly.pro/sidcraft/overview.html) or [contac
 9. **AI Chat Bot can read any live URL and recreate the layout using native Sidcraft blocks. Whether you're migrating from another page builder or adapting a design you love, it’s easier than ever.  
 
 == Changelog ==
+
+= 2.4.7 =
+* Fix: a page started with "Add New Page" and designed in the builder stayed a hidden placeholder (auto-draft). It was missing from Pages and its Preview showed "Page not found". The builder now turns it into a normal draft when it opens or saves the page, so it is listed under Pages and Preview works.
+* Fix: Preview of a page you had not saved or published showed an empty page, because the builder keeps your work as an autosave until you save. Preview now shows your newest autosave (for you, when you may edit the page). Visitors and published pages are unchanged.
 
 = 2.4.6 =
 * Performance: the animation and motion CSS (scroll reveals, entrance effects and similar) now loads only on pages that actually use an interaction, instead of on every page. Pages without animations load less CSS.

@@ -34,6 +34,7 @@ class Editor {
   // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only editor screen query var.
   $post_id=isset($_GET['post_id'])?absint(wp_unslash($_GET['post_id'])):0;
   // phpcs:enable WordPress.Security.NonceVerification.Recommended
+  if($post_id&&class_exists('\\SidcraftPageBuilder\\Document\\Revisions'))\SidcraftPageBuilder\Document\Revisions::promote_auto_draft($post_id);
   $code_editor=[];
   $editor_deps=['jquery','heartbeat','wp-tinymce','editor','quicktags'];
   $style_deps=[];

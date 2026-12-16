@@ -20,6 +20,60 @@ class Revisions {
 		add_action( '_wp_put_post_revision', array( __CLASS__, 'copy_meta_to_revision' ) );
 		add_filter( 'wp_save_post_revision_post_has_changed', array( __CLASS__, 'document_has_changed' ), 10, 3 );
 		add_filter( 'wp_revisions_to_keep', array( __CLASS__, 'cap_revisions' ), 10, 2 );
+		add_action( 'sidcraft_page_builder_document_after_save', array( __CLASS__, 'promote_auto_draft' ), 20, 1 );
+		add_action( 'sidcraft_page_builder_document_unchanged', array( __CLASS__, 'promote_auto_draft' ), 20, 1 );
+		add_action( 'wp', array( __CLASS__, 'preview_autosave' ), 1 );
+	}
+
+	/**
+	 * "Add New Page" creates a hidden placeholder (status auto-draft). WordPress leaves those out of the Pages
+	 * list and answers "not found" for their preview address. A page that is being designed here is real work,
+	 * so it becomes a normal draft as soon as the editor opens it or saves it.
+	 *
+	 * @param int $post_id Page being edited.
+	 * @return void
+	 */
+	public static function promote_auto_draft( $post_id ) {
+		$post_id = absint( $post_id );
+		$post    = $post_id ? get_post( $post_id ) : null;
+		if ( ! $post || 'auto-draft' !== $post->post_status || ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+		$type = get_post_type_object( $post->post_type );
+		if ( ! $type || ! is_post_type_viewable( $type ) ) {
+			return;
+		}
+		$args = array( 'ID' => $post_id, 'post_status' => 'draft' );
+		if ( '' === trim( (string) $post->post_title ) || 'Auto Draft' === $post->post_title ) {
+			$args['post_title'] = __( '(no title)', 'sidcraft-page-builder' );
+		}
+		wp_update_post( $args );
+	}
+
+	/**
+	 * The editor keeps the canvas as an autosave until you save or publish, so a preview of the saved page can
+	 * be empty. For the signed-in editor, a preview now shows the newest autosave when it is newer than the
+	 * saved page. Visitors and published pages are unaffected.
+	 *
+	 * @return void
+	 */
+	public static function preview_autosave() {
+		if ( is_admin() || ! is_preview() || ! is_singular() || ! is_user_logged_in() ) {
+			return;
+		}
+		$post_id = absint( get_queried_object_id() );
+		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) || ! method_exists( DocumentManager::class, 'preview' ) ) {
+			return;
+		}
+		$auto = self::get_autosave( $post_id );
+		if ( ! is_array( $auto ) || empty( $auto['document'] ) || ! is_array( $auto['document'] ) ) {
+			return;
+		}
+		$saved = (string) get_post_meta( $post_id, DocumentManager::UPDATED, true );
+		if ( '' !== $saved && ! empty( $auto['time'] ) && strtotime( (string) $auto['time'] ) <= strtotime( $saved ) ) {
+			return;
+		}
+		DocumentManager::preview( $post_id, $auto['document'] );
 	}
 
 	/**
@@ -247,6 +301,7 @@ class Revisions {
 		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) {
 			return false;
 		}
+		self::promote_auto_draft( $post_id );
 		$clean = DocumentManager::sanitize( is_array( $doc ) ? $doc : array() );
 		$json  = wp_json_encode( $clean );
 		$auto_id = 0;
