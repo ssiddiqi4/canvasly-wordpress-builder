@@ -1,7 +1,7 @@
 === Sidcraft Page Builder w/ AI MCP ===
 Contributors: ssiddiqi4
 Donate link: https://paypal.me/SSiddiqi275
-Tags: page builder, drag-and-drop, landing page, motion-graphics, website builder
+Tags: page builder, drag and drop, landing page, motion-graphics, website builder
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
