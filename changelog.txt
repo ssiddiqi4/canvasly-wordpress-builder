@@ -1,4 +1,7 @@
 === Sidcraft Page Builder: full changelog ===
+= 2.4.8 =
+* Navigator: drag a row to reorder units, drop on the top or bottom edge to place before or after, or on the middle to move inside a container.
+
 = 2.4.7 =
 * Fix: a page started with "Add New Page" and designed in the builder stayed a hidden placeholder (auto-draft). It was missing from Pages and its Preview showed "Page not found". The builder now turns it into a normal draft when it opens or saves the page, so it is listed under Pages and Preview works.
 * Fix: Preview of a page you had not saved or published showed an empty page, because the builder keeps your work as an autosave until you save. Preview now shows your newest autosave (for you, when you may edit the page). Visitors and published pages are unchanged.
