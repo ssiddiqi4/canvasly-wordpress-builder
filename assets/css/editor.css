@@ -1283,3 +1283,5 @@ html.lb-is-dragging .lb-container-inner[style*="display:grid"]:not([style*="grid
 
 /* Icon library search: the hidden attribute must beat display:flex on the grid buttons. */
 .lb-icon-choice[hidden]{display:none!important}
+
+.lb-tree-row[draggable=true]{cursor:grab}.lb-tree-row.is-dragging{opacity:.45}.lb-tree-row.is-drop-before{box-shadow:inset 0 2px 0 #2463b4}.lb-tree-row.is-drop-after{box-shadow:inset 0 -2px 0 #2463b4}.lb-tree-row.is-drop-inside{background:#dbe8fb;outline:1px dashed #2463b4}

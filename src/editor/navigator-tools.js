@@ -93,7 +93,7 @@ function installNavigatorTools() {
     const label = labelOf(n);
     const renamed = String(s.label || "").trim() !== "";
     const cls = ["lb-tree-row", app.selected === n.id ? "active" : "", s.hidden ? "lb-nav-is-hidden" : "", s.locked ? "lb-nav-is-locked" : ""].filter(Boolean).join(" ");
-    return `<div class="${cls}" data-tree-id="${esc(n.id)}" style="padding-left:${4 + depth * 15}px">${caret}<span class="lb-tree-grip">⋮⋮</span><span class="lb-nav-label${renamed ? " is-renamed" : ""}" data-nav-label="${esc(n.id)}" title="${esc(t("Double-click to rename"))}">${esc(label)}</span><span class="lb-nav-actions"><button type="button" class="lb-nav-btn" data-nav-rename="${esc(n.id)}" title="${esc(t("Rename (F2)"))}">${ICON.pencil}</button><button type="button" class="lb-nav-btn${s.hidden ? " is-on" : ""}" data-nav-hide="${esc(n.id)}" aria-pressed="${s.hidden ? "true" : "false"}" title="${esc(s.hidden ? t("Show in editor") : t("Hide in editor (visitors still see it)"))}">${s.hidden ? ICON.eyeOff : ICON.eye}</button><button type="button" class="lb-nav-btn${s.locked ? " is-on" : ""}" data-nav-lock="${esc(n.id)}" aria-pressed="${s.locked ? "true" : "false"}" title="${esc(s.locked ? t("Unlock") : t("Lock"))}">${s.locked ? ICON.lock : ICON.unlock}</button></span></div>`;
+    return `<div class="${cls}" data-tree-id="${esc(n.id)}" draggable="${s.locked ? "false" : "true"}" style="padding-left:${4 + depth * 15}px">${caret}<span class="lb-tree-grip">⋮⋮</span><span class="lb-nav-label${renamed ? " is-renamed" : ""}" data-nav-label="${esc(n.id)}" title="${esc(t("Double-click to rename"))}">${esc(label)}</span><span class="lb-nav-actions"><button type="button" class="lb-nav-btn" data-nav-rename="${esc(n.id)}" title="${esc(t("Rename (F2)"))}">${ICON.pencil}</button><button type="button" class="lb-nav-btn${s.hidden ? " is-on" : ""}" data-nav-hide="${esc(n.id)}" aria-pressed="${s.hidden ? "true" : "false"}" title="${esc(s.hidden ? t("Show in editor") : t("Hide in editor (visitors still see it)"))}">${s.hidden ? ICON.eyeOff : ICON.eye}</button><button type="button" class="lb-nav-btn${s.locked ? " is-on" : ""}" data-nav-lock="${esc(n.id)}" aria-pressed="${s.locked ? "true" : "false"}" title="${esc(s.locked ? t("Unlock") : t("Lock"))}">${s.locked ? ICON.lock : ICON.unlock}</button></span></div>`;
   }
 
   app.treeHTML = function treeHTML(nodes, depth = 0) {
@@ -203,6 +203,59 @@ function installNavigatorTools() {
       },
       true
     );
+
+    // Drag a row to reorder: top quarter drops before, bottom quarter after,
+    // the middle drops inside a unit that can hold children.
+    let dragId = null;
+    const clear = () => nav.querySelectorAll(".is-drop-before,.is-drop-after,.is-drop-inside,.is-dragging").forEach((x) => x.classList.remove("is-drop-before", "is-drop-after", "is-drop-inside", "is-dragging"));
+    const zone = (row, e) => {
+      const r = row.getBoundingClientRect();
+      const y = (e.clientY - r.top) / Math.max(1, r.height);
+      const hit = find(row.dataset.treeId);
+      const canIn = !!(hit && typeof app.acceptsInside === "function" && app.acceptsInside(hit.node));
+      if (canIn && y > 0.25 && y < 0.75) return "inside";
+      return y < 0.5 ? "before" : "after";
+    };
+    nav.addEventListener("dragstart", (e) => {
+      const row = e.target.closest && e.target.closest("[data-tree-id]");
+      if (!row || e.target.closest("input") || row.getAttribute("draggable") !== "true") {
+        if (row) e.preventDefault();
+        return;
+      }
+      dragId = row.dataset.treeId;
+      row.classList.add("is-dragging");
+      try {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", dragId);
+      } catch (x) {}
+    });
+    nav.addEventListener("dragover", (e) => {
+      if (!dragId) return;
+      const row = e.target.closest && e.target.closest("[data-tree-id]");
+      clear();
+      if (!row) return;
+      const src = find(dragId);
+      if (!src || row.dataset.treeId === dragId || app.contains(src.node, row.dataset.treeId) || app.navIsLocked(row.dataset.treeId)) return;
+      e.preventDefault();
+      try { e.dataTransfer.dropEffect = "move"; } catch (x) {}
+      row.classList.add("is-drop-" + zone(row, e));
+    });
+    nav.addEventListener("drop", (e) => {
+      if (!dragId) return;
+      const row = e.target.closest && e.target.closest("[data-tree-id]");
+      const id = dragId;
+      dragId = null;
+      if (!row) return clear();
+      e.preventDefault();
+      const z = zone(row, e);
+      clear();
+      if (row.dataset.treeId === id) return;
+      if (typeof app.moveExisting === "function") app.moveExisting(id, row.dataset.treeId, z === "inside" ? "inside" : z);
+    });
+    nav.addEventListener("dragend", () => {
+      dragId = null;
+      clear();
+    });
     nav.addEventListener("dblclick", (e) => {
       const span = e.target.closest("[data-nav-label]");
       if (!span) return;

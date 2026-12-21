@@ -2022,24 +2022,23 @@
         window.open(url, "_blank", "noopener");
         return;
       }
-      // Open the tab right away, while the click still counts as a user action, so the browser does not block it and
-      // the page responds at once. It loads the preview as soon as the save has finished.
       const win = window.open("", "_blank");
       if (win) {
         try {
           win.opener = null;
           win.document.title = app.t("Preview");
           win.document.body.style.cssText = "font:16px system-ui,sans-serif;padding:32px;color:#333";
-          win.document.body.textContent = app.t("Saving your changes, then opening the preview\u2026");
-        } catch (e) {}
+          win.document.body.textContent = app.t("Saving your changes, then opening the preview…");
+        } catch (e) {
+        }
       }
       const status = app.$("#lb-status");
       const previous = status ? status.textContent : "";
-      if (status) status.textContent = app.t("Saving before preview\u2026");
+      if (status) status.textContent = app.t("Saving before preview…");
       try {
-        await Promise.race([app.save(true), new Promise((resolve) => setTimeout(resolve, 30000))]);
+        await Promise.race([app.save(true), new Promise((resolve) => setTimeout(resolve, 3e4))]);
       } finally {
-        if (status && status.textContent === app.t("Saving before preview\u2026")) status.textContent = previous;
+        if (status && status.textContent === app.t("Saving before preview…")) status.textContent = previous;
       }
       if (win && !win.closed) win.location.href = url;
       else window.open(url, "_blank", "noopener");
@@ -2673,8 +2672,6 @@
           const cols = Math.max(1, Math.min(24, parseInt(app.resp(s.columns || 2), 10) || 2));
           const rows = Math.max(1, Math.min(24, parseInt(app.resp(s.grid_rows || s.rows || 3), 10) || 3));
           put("grid-template-columns", cc || `repeat(${cols},minmax(0,1fr))`);
-          // Rows as on the published page: the stored rows, or rows that fit the units.
-          // Empty rows to drop into exist only while something is dragged, or while the grid is empty.
           const rowsSet = rr || (app.resp(s.grid_rows) ? `repeat(${rows},auto)` : "");
           if (rowsSet) put("grid-template-rows", rowsSet);
           else if (!(n.children || []).length) put("grid-template-rows", `repeat(${rows},minmax(48px,auto))`);
@@ -2700,7 +2697,6 @@
           const gc = /^\d+$/.test(gcRaw) ? `repeat(${Math.max(1, Math.min(24, parseInt(gcRaw, 10)))},minmax(${app.esc(app.resp(s.min_column || "0px"))},1fr))` : gcRaw;
           const gr = /^\d+$/.test(grRaw) ? `repeat(${Math.max(1, Math.min(24, parseInt(grRaw, 10)))},minmax(${app.esc(app.resp(s.min_row || "0px"))},1fr))` : grRaw;
           put("grid-template-columns", gc || `repeat(${cols},minmax(${app.esc(app.resp(s.min_column || "0px"))},1fr))`);
-          // As on the published page: rows only when they are set. Empty rows to drop into exist only while the grid is empty.
           if (gr || /^\d+$/.test(rowRaw) || !(n.children || []).length) put("grid-template-rows", gr || `repeat(${rows},minmax(${app.esc(app.resp(s.min_row || "0px"))},1fr))`);
           put("grid-auto-flow", app.resp(s.auto_flow) || "row");
           put("grid-auto-columns", app.resp(s.grid_auto_columns) || "auto");
@@ -2991,13 +2987,9 @@
       }
       return `<div class="lb-embed-placeholder">${app.esc(app.meta(n.type).title || n.type)}</div>`;
     };
-    // Classes typed under Advanced > CSS Classes also go on the unit's element in the canvas, so a theme or page stylesheet that targets them shows while editing.
     app.withUnitClasses = function withUnitClasses(html, s) {
-      const raw = String((s && s.css_class) || "");
-      const extra = raw
-        .split(/\s+/)
-        .filter((c) => /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(c))
-        .join(" ");
+      const raw = String(s && s.css_class || "");
+      const extra = raw.split(/\s+/).filter((c) => /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(c)).join(" ");
       if (!extra || typeof html !== "string") return html;
       const m = html.match(/^<([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/);
       if (!m) return html;
@@ -3006,7 +2998,7 @@
       const next = cm ? attrs.replace(/\sclass="([^"]*)"/, ' class="$1 ' + extra + '"') : attrs + ' class="' + extra + '"';
       return "<" + m[1] + next + ">" + html.slice(m[0].length);
     };
-  app.nodeHTML = function nodeHTML(n) {
+    app.nodeHTML = function nodeHTML(n) {
       try {
         const s = n.settings || {}, e = app.meta(n.type), sel2 = app.selected === n.id ? " is-selected" : "", globalNames = String(s.global_class || "").split(/[\s,]+/).map((x) => x.trim()).filter(Boolean).map((x) => "lb-class-" + x.replace(/[^a-zA-Z0-9_-]/g, "")).filter(Boolean), classes = "lb-node lb-node-" + app.esc(n.type) + sel2 + (globalNames.length ? " " + globalNames.join(" ") : "");
         return `<div class="${classes}" id="lb-node-${app.esc(n.id)}" data-id="${app.esc(n.id)}" data-type="${app.esc(n.type)}" draggable="true" tabindex="0" aria-label="${app.esc(e.title || n.type)}">${app.withUnitClasses(app.bodyHTML(n), s)}<div class="lb-node-toolbar"><span>${app.esc(e.title || n.type)}</span><button type="button" data-act="move-up" title="${app.t("Move up")}">↑</button><button type="button" data-act="move-down" title="${app.t("Move down")}">↓</button><button type="button" data-act="duplicate" title="${app.t("Duplicate")}">＋</button><button type="button" data-act="delete" title="${app.t("Delete")}">×</button></div></div>`;
@@ -3309,10 +3301,10 @@
         };
         if (html.trim() && typeof app.lbPaintCanvas === "function") {
           app.lbPaintCanvas({ skipPanel: true });
-          // A preview that arrives while the canvas is still starting up was not drawn; paint once more.
-          setTimeout(function () { app.lbPaintCanvas({ skipPanel: true }); }, 500);
-        }
-        else if (typeof app.frameDoc === "function") app.installShortcodePreviewStyles(app.frameDoc());
+          setTimeout(function() {
+            app.lbPaintCanvas({ skipPanel: true });
+          }, 500);
+        } else if (typeof app.frameDoc === "function") app.installShortcodePreviewStyles(app.frameDoc());
       }).catch(() => {
         delete app.shortcodePreviewPending[key];
       });
@@ -4076,13 +4068,13 @@
         app.applyPageTemplatePreview();
       };
       app.$("#lb-hide-chrome")?.addEventListener("change", () => {
-      app.commit(app.t("Edited page settings"));
-      preview();
-      if (typeof app.lbPaintCanvas === "function") app.lbPaintCanvas({ skipPanel: true });
-      app.dirty = true;
-      if (app.scheduleSave) app.scheduleSave();
-    });
-    app.$("#lb-page-template")?.addEventListener("change", () => {
+        app.commit(app.t("Edited page settings"));
+        preview();
+        if (typeof app.lbPaintCanvas === "function") app.lbPaintCanvas({ skipPanel: true });
+        app.dirty = true;
+        if (app.scheduleSave) app.scheduleSave();
+      });
+      app.$("#lb-page-template")?.addEventListener("change", () => {
         app.commit(app.t("Edited page settings"));
         preview();
         app.dirty = true;
@@ -4303,7 +4295,7 @@
     };
     app.inheritToolbarHTML = function inheritToolbarHTML() {
       const scope = app.themeChromeScope === "theme" ? app.t("Entire theme") : app.t("This page only");
-      return '<div class="lb-inherit-toolbar" contenteditable="false"><button type="button" data-lb-cmd="bold" title="' + app.esc(app.t("Bold")) + '"><b>B</b></button><button type="button" data-lb-cmd="italic" title="' + app.esc(app.t("Italic")) + '"><i>I</i></button><button type="button" data-lb-cmd="link" title="' + app.esc(app.t("Link")) + '">' + app.esc(app.t("Link")) + '</button><button type="button" data-lb-chrome-scope title="' + app.esc(app.t("Theme header and footer")) + '">' + app.esc(scope) + '</button><button type="button" data-lb-chrome-reset title="' + app.esc(app.t("Remove the changes saved for the header and footer and use the theme's own again")) + '">' + app.esc(app.t("Reset")) + '</button><button type="button" data-lb-chrome-hide title="' + app.esc(app.t("Remove the header and footer from this page (sets the page template to Canvas)")) + '">' + app.esc(app.t("Remove")) + "</button></div>";
+      return '<div class="lb-inherit-toolbar" contenteditable="false"><button type="button" data-lb-cmd="bold" title="' + app.esc(app.t("Bold")) + '"><b>B</b></button><button type="button" data-lb-cmd="italic" title="' + app.esc(app.t("Italic")) + '"><i>I</i></button><button type="button" data-lb-cmd="link" title="' + app.esc(app.t("Link")) + '">' + app.esc(app.t("Link")) + '</button><button type="button" data-lb-chrome-scope title="' + app.esc(app.t("Theme header and footer")) + '">' + app.esc(scope) + +'</button><button type="button" data-lb-chrome-reset title="' + app.esc(app.t("Remove the changes saved for the header and footer and use the theme's own again")) + '">' + app.esc(app.t("Reset")) + '</button><button type="button" data-lb-chrome-hide title="' + app.esc(app.t("Remove the header and footer from this page (sets the page template to Canvas)")) + '">' + app.esc(app.t("Remove")) + "</button></div>";
     };
     app.syncInheritScopeLabels = function syncInheritScopeLabels() {
       const fd = app.frameDoc();
@@ -4740,56 +4732,56 @@
       fd.querySelectorAll("[data-lb-theme-inherit]").forEach((el) => app.ensureInheritEditor(el));
       if (fd.__lbInheritNav) return;
       fd.__lbInheritNav = true;
-    // Reset / Hide buttons of the inherited header and footer.
-    fd.addEventListener(
-      "click",
-      (e) => {
-        const btn = e.target.closest && e.target.closest("[data-lb-chrome-reset],[data-lb-chrome-hide],[data-lb-chrome-show]");
-        if (!btn) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (btn.hasAttribute("data-lb-chrome-show")) {
-          app.commit(app.t("Edited page settings"));
-          const next = Object.assign({}, app.state.settings || {});
-          delete next.hide_theme_chrome;
-          app.state.settings = next;
-          if (typeof app.applyPageTemplatePreview === "function") app.applyPageTemplatePreview();
-          if (typeof app.applyPageTemplatePreview === "function") if (typeof app.lbPaintCanvas === "function") app.lbPaintCanvas({ skipPanel: true });
-          app.dirty = true;
-          if (app.scheduleSave) app.scheduleSave();
-          return;
-        }
-        if (btn.hasAttribute("data-lb-chrome-hide")) {
-          app.commit(app.t("Edited page settings"));
-          app.state.settings = Object.assign({}, app.state.settings || {}, { template: "canvas", hide_theme_chrome: true });
-          if (typeof app.applyPageTemplatePreview === "function") app.applyPageTemplatePreview();
-          if (typeof app.applyPageTemplatePreview === "function") if (typeof app.lbPaintCanvas === "function") app.lbPaintCanvas({ skipPanel: true });
-          app.dirty = true;
-          if (app.scheduleSave) app.scheduleSave();
-          return;
-        }
-        const api = String((app.D && app.D.api) || "").replace(/\/$/, "");
-        const id = parseInt((app.D && app.D.postId) || 0, 10) || 0;
-        if (!api || !id) return;
-        fetch(api + "/theme-chrome", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-WP-Nonce": (app.D && app.D.nonce) || "" },
-          body: JSON.stringify({ post_id: id, scope: "page", reset: true }),
-        })
-          .then((r) => (r.ok ? r.json() : null))
-          .then(() => {
+      fd.addEventListener(
+        "click",
+        (e) => {
+          const btn = e.target.closest && e.target.closest("[data-lb-chrome-reset],[data-lb-chrome-hide],[data-lb-chrome-show]");
+          if (!btn) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (btn.hasAttribute("data-lb-chrome-show")) {
+            app.commit(app.t("Edited page settings"));
+            const next = Object.assign({}, app.state.settings || {});
+            delete next.hide_theme_chrome;
+            app.state.settings = next;
+            if (typeof app.applyPageTemplatePreview === "function") app.applyPageTemplatePreview();
+            if (typeof app.applyPageTemplatePreview === "function") {
+              if (typeof app.lbPaintCanvas === "function") app.lbPaintCanvas({ skipPanel: true });
+            }
+            app.dirty = true;
+            if (app.scheduleSave) app.scheduleSave();
+            return;
+          }
+          if (btn.hasAttribute("data-lb-chrome-hide")) {
+            app.commit(app.t("Edited page settings"));
+            app.state.settings = Object.assign({}, app.state.settings || {}, { template: "canvas", hide_theme_chrome: true });
+            if (typeof app.applyPageTemplatePreview === "function") app.applyPageTemplatePreview();
+            if (typeof app.applyPageTemplatePreview === "function") {
+              if (typeof app.lbPaintCanvas === "function") app.lbPaintCanvas({ skipPanel: true });
+            }
+            app.dirty = true;
+            if (app.scheduleSave) app.scheduleSave();
+            return;
+          }
+          const api = String(app.D && app.D.api || "").replace(/\/$/, "");
+          const id = parseInt(app.D && app.D.postId || 0, 10) || 0;
+          if (!api || !id) return;
+          fetch(api + "/theme-chrome", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-WP-Nonce": app.D && app.D.nonce || "" },
+            body: JSON.stringify({ post_id: id, scope: "page", reset: true })
+          }).then((r) => r.ok ? r.json() : null).then(() => {
             app.themeChromeHtml = null;
             app.themeChromeBaseline = null;
             app.themeChromeHtmlDirty = false;
             app.themeChromeScopeDirty = false;
             app.themeChromeLoading = false;
             app.ensureThemeChrome();
-          })
-          .catch(() => {});
-      },
-      true,
-    );
-
+          }).catch(() => {
+          });
+        },
+        true
+      );
       fd.addEventListener(
         "click",
         (e) => {
@@ -6062,8 +6054,9 @@
         e.preventDefault();
         e.stopPropagation();
         rootCanvas.classList.remove("canvas-drop");
-        app.dndLog("drop on page canvas: " + (app.dragPayload(e) || "-"));
-        app.lbAfterCanvasDrag(() => app.dropOnPage(app.dragPayload(e)));
+        const payload = app.dragPayload(e);
+        app.dndLog("drop on page canvas: " + (payload || "-"));
+        app.lbAfterCanvasDrag(() => app.dropOnPage(payload));
       };
       app.bindPageDropZone(fd, lockPage);
       fd.querySelectorAll("[data-lb-chrome]").forEach((bar) => {
@@ -9911,7 +9904,6 @@
           });
         });
       }
-      let lb123LastEdgePress = null;
       function lb123StartUnitResize(e, node, edge, handle) {
         e.preventDefault();
         e.stopPropagation();
@@ -9928,16 +9920,6 @@
         const yEdge = edge.includes("s") ? "s" : edge.includes("n") ? "n" : "";
         const sibX = xEdge ? lb123AdjacentSibling(node, xEdge, r.parent, metrics.gapX) : null;
         const sibY = yEdge ? lb123AdjacentSibling(node, yEdge, r.parent, metrics.gapY) : null;
-        // A second press on the top or bottom edge within 400 ms fits the box to its units.
-        const now = Date.now(), last = lb123LastEdgePress;
-        lb123LastEdgePress = { id, yEdge, t: now };
-        if (yEdge && lb123IsBoxType(r.node.type) && last && last.id === id && last.yEdge === yEdge && now - last.t < 400) {
-          lb123LastEdgePress = null;
-          handle?.classList?.remove("is-dragging");
-          app.lbFitHeight(id);
-          return;
-        }
-        const natural = yEdge === "s" && !sibY && lb123IsBoxType(r.node.type) ? lb123NaturalHeight(node, lb123IsGridBox(r.node)) : 0;
         lb123HistoryStart();
         lb123Resize = {
           kind: "unit",
@@ -9961,9 +9943,7 @@
           startCols: colPx,
           startRows: rowPx,
           sibX,
-          sibY,
-          natural,
-          fit: false
+          sibY
         };
         node.ownerDocument.body.classList.add("lb123-resizing");
         document.body.classList.add("lb123-resizing");
@@ -10006,71 +9986,6 @@
         if (inner) inner.style.setProperty("min-height", pxv, "important");
         return pxv;
       }
-      function lb123IsGridBox(n) {
-        return !!n && (n.type === "grid" || (typeof app.resp === "function" ? app.resp(n.settings?.layout) : n.settings?.layout) === "grid");
-      }
-      // Height the box needs for its units alone: no min-height, fixed height or empty grid rows.
-      function lb123NaturalHeight(el, grid) {
-        const inner = el.querySelector(":scope > .lb-grid-inner, :scope > .lb-container-inner");
-        const saved = [el, inner].filter(Boolean).map((x) => [x, x.getAttribute("style")]);
-        [el, inner].forEach((x) => {
-          if (!x) return;
-          x.style.setProperty("min-height", "0", "important");
-          x.style.setProperty("height", "auto", "important");
-        });
-        if (inner && grid) inner.style.setProperty("grid-template-rows", "none", "important");
-        const h = el.getBoundingClientRect().height;
-        saved.forEach(([x, st]) => st == null ? x.removeAttribute("style") : x.setAttribute("style", st));
-        return h;
-      }
-      // Grid rows that hold at least one unit, counted from the top.
-      function lb123UsedRows(el) {
-        const inner = el.querySelector(":scope > .lb-grid-inner, :scope > .lb-container-inner");
-        if (!inner) return 0;
-        const cs = inner.ownerDocument.defaultView.getComputedStyle(inner);
-        const tracks = [...String(cs.gridTemplateRows || "").matchAll(/(-?\d*\.?\d+)px/g)].map((m) => parseFloat(m[1]));
-        if (!tracks.length) return 0;
-        const gap = parseFloat(cs.rowGap) || 0;
-        const top = inner.getBoundingClientRect().top + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.paddingTop) || 0);
-        let used = 0;
-        for (const c of inner.children) {
-          if (!c.classList.contains("lb-node")) continue;
-          const r = c.getBoundingClientRect();
-          if (!r.width && !r.height) continue;
-          let y = 0;
-          for (let i = 0; i < tracks.length; i++) {
-            if (r.bottom - top > y + 1) used = Math.max(used, i + 1);
-            y += tracks[i] + gap;
-            if (y > r.bottom - top) break;
-          }
-        }
-        return used;
-      }
-      // Remove the space a box keeps below its units: its min height, fixed height
-      // and, for grid layouts, empty or oversized rows (rows then fit their units).
-      app.lbFitHeight = function lbFitHeight(id, quiet) {
-        const r = app.locate(app.state.root, id);
-        if (!r || !lb123IsBoxType(r.node.type)) return false;
-        if (!quiet) lb123HistoryStart();
-        const n = r.node;
-        n.settings = n.settings || {};
-        ["min_height", "height"].forEach((k) => {
-          const v = n.settings[k];
-          if (v != null && v !== "" && !(typeof v === "object" && !Object.values(v).some((x) => x != null && x !== ""))) lb123ResponsiveSet(n, k, "");
-        });
-        if (lb123IsGridBox(n)) {
-          const el = lb123Node(id);
-          const rows = el ? lb123UsedRows(el) : 0;
-          ["grid_template_rows", "grid_rows"].forEach((k) => {
-            if (n.settings[k] != null && n.settings[k] !== "") lb123ResponsiveSet(n, k, "");
-          });
-          if (n.type === "grid" && rows > 0) lb123ResponsiveSet(n, "grid_template_rows", "repeat(" + rows + ", auto)");
-        }
-        app.selected = id;
-        lb123Finish();
-        app.render();
-        return true;
-      };
       function lb123UnitMove(e) {
         const a = lb123Resize;
         if (!a || a.kind !== "unit") return;
@@ -10120,19 +10035,7 @@
             if (live2) live2.style.setProperty("margin-left", Math.round(ml) + "px", "important");
           }
         }
-        // Bottom edge dragged up to the units: preview the box fitted to them.
-        a.fit = !!(a.yEdge === "s" && a.natural > 0 && h <= a.natural + 2);
-        if (a.fit) {
-          const el = lb123Node(a.id);
-          const inner = el?.querySelector(":scope > .lb-grid-inner, :scope > .lb-container-inner");
-          [el, inner].forEach((x) => {
-            if (!x) return;
-            x.style.setProperty("min-height", "0", "important");
-            x.style.setProperty("height", "auto", "important");
-          });
-          if (inner && lb123IsGridBox(n)) inner.style.setProperty("grid-template-rows", "none", "important");
-          h = a.natural;
-        } else if (a.yEdge) {
+        if (a.yEdge) {
           lb123ApplySize(n, lb123Node(a.id), "y", h, a.parentH, "");
           if (a.sibY) {
             const sib = app.locate(app.state.root, a.sibY.id)?.node;
@@ -10147,7 +10050,7 @@
         if (live) {
           const inner = live.querySelector(":scope > .lb-grid-inner, :scope > .lb-container-inner");
           if (inner && (n.type === "grid" || n.settings?.layout === "grid") && !a.sibX && !a.sibY) {
-            if (a.startRows && a.startRows.length && a.yEdge && !a.fit) {
+            if (a.startRows && a.startRows.length && a.yEdge) {
               const rows = a.startRows.slice();
               const dh = h - a.startH;
               if (a.yEdge === "s") rows[rows.length - 1] = Math.max(LB123_MIN, a.startRows[a.startRows.length - 1] + dh);
@@ -10193,7 +10096,7 @@
           }
           const bits = [];
           if (a.xEdge) bits.push(Math.round(w / a.parentW * 1e3) / 10 + "%");
-          if (a.yEdge) bits.push(a.fit ? app.t("Fit to content") : Math.round(h) + "px");
+          if (a.yEdge) bits.push(Math.round(h) + "px");
           lb123Tip(a.doc, bits.join(" × ") || "", tx, ty);
         }
       }
@@ -10213,10 +10116,6 @@
         const r = app.locate(app.state.root, a.id);
         if (r) app.selected = a.id;
         lb123Resize = null;
-        if (a.fit && r) {
-          app.lbFitHeight(a.id, true);
-          return;
-        }
         lb123Finish();
         app.render();
       }
@@ -10456,53 +10355,48 @@
       app.render = function() {
         oldRender123();
         if (!lb123Resize) requestAnimationFrame(lb123Install);
-      requestAnimationFrame(lb123Watch);
+        requestAnimationFrame(lb123Watch);
       };
-      
-const lb123IsHandle = (n) => {
-  if (!n || n.nodeType !== 1) return false;
-  const c = n.getAttribute("class") || "";
-  return /(^|\s)(lb123-|lb26-|lb-tiny-)/.test(c);
-};
-let lb123Timer = 0;
-// Handles are placed from the selected unit's position at one moment. When the canvas settles afterwards
-// (a moved container, images or fonts loading, a repaint that was deferred), they would keep the old place
-// until the next click. Re-place them whenever the canvas content or size changes.
-const lb123Later = () => {
-  clearTimeout(lb123Timer);
-  lb123Timer = setTimeout(() => {
-    if (!lb123Resize) lb123Install();
-  }, 70);
-};
-const lb123Watch = () => {
-  const fd = lb123Doc();
-  if (!fd || !fd.body || fd.__lb123Watch) return;
-  fd.__lb123Watch = true;
-  if (typeof MutationObserver === "function") {
-    new MutationObserver((records) => {
-      for (const r of records) {
-        if (r.type === "attributes" && (r.target === fd.body || r.target === fd.documentElement)) continue;
-        if (lb123IsHandle(r.target) || (r.target.closest && r.target.closest(".lb123-box-handle,.lb123-grid-track-handle,.lb123-resize-handle"))) continue;
-        const nodes = [...r.addedNodes, ...r.removedNodes];
-        if (r.type === "childList" && nodes.length && nodes.every(lb123IsHandle)) continue;
-        lb123Later();
-        return;
-      }
-    }).observe(fd.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
-  }
-  const view = fd.defaultView;
-  if (view && typeof view.ResizeObserver === "function") new view.ResizeObserver(lb123Later).observe(fd.body);
-};
-['lbNudgeCanvasRepaint', 'lbPaintCanvas'].forEach((name) => {
-  const prev = app[name];
-  if (typeof prev !== "function") return;
-  app[name] = function () {
-    const out = prev.apply(this, arguments);
-    lb123Later();
-    return out;
-  };
-});
-
+      const lb123IsHandle = (n) => {
+        if (!n || n.nodeType !== 1) return false;
+        const c = n.getAttribute("class") || "";
+        return /(^|\s)(lb123-|lb26-|lb-tiny-)/.test(c);
+      };
+      let lb123Timer = 0;
+      const lb123Later = () => {
+        clearTimeout(lb123Timer);
+        lb123Timer = setTimeout(() => {
+          if (!lb123Resize) lb123Install();
+        }, 70);
+      };
+      const lb123Watch = () => {
+        const fd = lb123Doc();
+        if (!fd || !fd.body || fd.__lb123Watch) return;
+        fd.__lb123Watch = true;
+        if (typeof MutationObserver === "function") {
+          new MutationObserver((records) => {
+            for (const r of records) {
+              if (r.type === "attributes" && (r.target === fd.body || r.target === fd.documentElement)) continue;
+              if (lb123IsHandle(r.target) || r.target.closest && r.target.closest(".lb123-box-handle,.lb123-grid-track-handle,.lb123-resize-handle")) continue;
+              const nodes = [...r.addedNodes, ...r.removedNodes];
+              if (r.type === "childList" && nodes.length && nodes.every(lb123IsHandle)) continue;
+              lb123Later();
+              return;
+            }
+          }).observe(fd.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+        }
+        const view = fd.defaultView;
+        if (view && typeof view.ResizeObserver === "function") new view.ResizeObserver(lb123Later).observe(fd.body);
+      };
+      ["lbNudgeCanvasRepaint", "lbPaintCanvas"].forEach((name) => {
+        const prev = app[name];
+        if (typeof prev !== "function") return;
+        app[name] = function() {
+          const out = prev.apply(this, arguments);
+          lb123Later();
+          return out;
+        };
+      });
       lb123Watch();
       lb123Bind();
     })();
@@ -11643,12 +11537,9 @@ const lb123Watch = () => {
         if (e.type === "drop") {
           e.preventDefault();
           e.stopImmediatePropagation();
-          // The cell highlighted during the drag: empty drop rows close as the drag ends.
-          const g = window.__lb21Target;
-          const cell = g && g.parentId === h.parentEl.dataset.id ? { col: g.col, row: g.row } : c;
           app.lbAfterCanvasDrag(() => {
-            if (v.startsWith("unit:")) addAt21(v.slice(5), h.parentEl.dataset.id, cell);
-            else moveAt21(v.slice(5), h.parentEl.dataset.id, cell);
+            if (v.startsWith("unit:")) addAt21(v.slice(5), h.parentEl.dataset.id, c);
+            else moveAt21(v.slice(5), h.parentEl.dataset.id, c);
           });
           clearGuide21();
         }
@@ -11863,11 +11754,11 @@ const lb123Watch = () => {
       .lb-grid-inner>.lb-node.lb-node-flip_box,.lb-container-inner>.lb-node.lb-node-flip_box,.lb-layout-grid>.lb-node.lb-node-flip_box,.lb21-grid-target>.lb-node.lb-node-flip_box,.lb22-grid-host>.lb-node.lb-node-flip_box{position:relative!important;min-height:var(--lb-el-min-h,var(--lb-flip-height,280px))!important;align-self:stretch!important;}
       .lb-node-flip_box>.lb-flip-box{flex:1 1 auto!important;align-self:stretch!important;position:relative!important;display:grid!important;grid-template:minmax(var(--lb-flip-height,280px),1fr)/1fr!important;width:100%!important;height:100%!important;min-height:var(--lb-flip-height,280px)!important;box-sizing:border-box!important;}
       .lb-node-flip_box>.lb-flip-box>.lb-flip-layer{position:relative!important;inset:auto!important;grid-area:1/1!important;width:100%!important;height:100%!important;min-height:100%!important;}
-      .lb21-hover-tab button{border:0;background:transparent;color:#fff;font:700 18px/1 system-ui,sans-serif;width:22px;height:22px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+      .lb21-hover-tab button{border:0;background:transparent;color:#111;font:700 18px/1 system-ui,sans-serif;width:22px;height:22px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;}
       .lb21-hover-tab .lb21-grip{width:28px;display:grid;grid-template-columns:repeat(3,4px);grid-template-rows:repeat(2,4px);gap:3px;}
-      .lb21-hover-tab .lb21-grip i{width:4px;height:4px;border-radius:50%;background:#fff;display:block;}
+      .lb21-hover-tab .lb21-grip i{width:4px;height:4px;border-radius:50%;background:#111;display:block;}
       .lb21-hover-tab .lb21-close{font-size:23px;}
-      .lb21-hover-tab button:hover{background:rgba(255,255,255,.2);border-radius:4px;}
+      .lb21-hover-tab button:hover{background:rgba(255,255,255,.28);border-radius:4px;}
     `;
       }
       function refresh21() {
@@ -12442,12 +12333,9 @@ const lb123Watch = () => {
           if (!t3) return;
           e.preventDefault();
           e.stopImmediatePropagation();
-          // The cell highlighted during the drag: empty drop rows close as the drag ends.
-          const hov = window.__lb23CellTarget;
-          const cell = hov && hov.parentId === t3.parentId ? { col: hov.col, row: hov.row } : { col: t3.col, row: t3.row };
           app.lbAfterCanvasDrag(() => {
-            if (v.startsWith("unit:")) app.lb23AddAtCell(v.slice(5), t3.parentId, cell);
-            else app.lb23MoveAtCell(v.slice(5), t3.parentId, cell);
+            if (v.startsWith("unit:")) app.lb23AddAtCell(v.slice(5), t3.parentId, { col: t3.col, row: t3.row });
+            else app.lb23MoveAtCell(v.slice(5), t3.parentId, { col: t3.col, row: t3.row });
           });
           window.__lb23CellTarget = null;
           app.lb23CleanGuides(fd);
@@ -12964,11 +12852,6 @@ const lb123Watch = () => {
         lbExtOldRender();
         lbExtBindControls();
         app.LB.hooks.doAction("editor/render", app.LB);
-        // A full render builds a new canvas iframe whose document loads after
-        // this point and replaces the one add-ons just styled. Run the action
-        // again once it has loaded so their canvas styles reach it.
-        const frame = document.getElementById("lb-editor-frame");
-        if (frame) frame.addEventListener("load", () => app.LB.hooks.doAction("editor/render", app.LB), { once: true });
       };
       const lbExtOldRefresh = app.refreshRightPanel;
       app.refreshRightPanel = function() {
@@ -16266,35 +16149,6 @@ const lb123Watch = () => {
       };
     })();
     (function() {
-      // Units hidden by Advanced > Responsive: greyed out on the devices they are hidden on,
-      // with a label naming those devices, so hidden containers stand out in the canvas.
-      const DEVICES = [
-        ["widescreen", "Widescreen"],
-        ["desktop", "Desktop"],
-        ["laptop", "Laptop"],
-        ["tablet_extra", "Tablet Extra"],
-        ["tablet", "Tablet"],
-        ["mobile_extra", "Mobile Extra"],
-        ["mobile", "Mobile"]
-      ];
-      const on = (v) => v === true || v === 1 || v === "1" || v === "yes" || v === "true" || v === "on";
-      const prevNode = app.nodeHTML;
-      app.nodeHTML = function(n) {
-        const html = prevNode(n);
-        const s = n && n.settings;
-        if (!s) return html;
-        const hidden = DEVICES.filter(([d]) => on(s["hide_" + d]));
-        if (!hidden.length) return html;
-        const m = html.match(/^<div\b[^>]*\bclass="([^"]*\blb-node\b[^"]*)"[^>]*>/);
-        if (!m) return html;
-        const here = hidden.some(([d]) => d === (app.device || "desktop"));
-        const label = app.t("Hidden on %s", hidden.map(([, l]) => app.t(l)).join(", "));
-        let tag = m[0].replace(/\bclass="([^"]*)"/, (_, c) => 'class="' + c + " lb-has-hidden" + (here ? " lb-hidden-here" : "") + '"');
-        tag = tag.replace(/>$/, ' data-lb-hidden-label="' + app.esc(label) + '">');
-        return tag + html.slice(m[0].length);
-      };
-    })();
-    (function() {
       function childBox(axis) {
         const row = axis === "row";
         return {
@@ -16471,9 +16325,6 @@ const lb123Watch = () => {
         <button type="button" class="lb-btn" data-lb-add-axis="column">+ Column</button>
         <button type="button" class="lb-btn" data-lb-add-axis="row">+ Row</button>
       </div>
-      <div class="lb-structure-actions">
-        <button type="button" class="lb-btn" data-lb-fit-height title="Removes this container's min height, fixed height and empty grid rows, so it ends right below its units. You can also drag its bottom edge up to its units, or double-click that edge.">Fit height to content</button>
-      </div>
     </section>`;
       }
       function commonStyle(html, n) {
@@ -16647,15 +16498,10 @@ const lb123Watch = () => {
         const preset = e.target.closest("[data-lb-split]");
         const apply = e.target.closest("[data-lb-split-apply]");
         const add = e.target.closest("[data-lb-add-axis]");
-        const fit = e.target.closest("[data-lb-fit-height]");
-        if (!preset && !apply && !add && !fit) return;
+        if (!preset && !apply && !add) return;
         e.preventDefault();
         e.stopPropagation();
         if (!app.selected) return;
-        if (fit) {
-          if (typeof app.lbFitHeight === "function") app.lbFitHeight(app.selected);
-          return;
-        }
         if (preset) {
           const parts = preset.dataset.lbSplit.split("x").map(Number);
           applySplit(app.selected, parts[0], parts[1]);
@@ -25130,7 +24976,7 @@ const lb123Watch = () => {
       const label = labelOf(n);
       const renamed = String(s.label || "").trim() !== "";
       const cls = ["lb-tree-row", app.selected === n.id ? "active" : "", s.hidden ? "lb-nav-is-hidden" : "", s.locked ? "lb-nav-is-locked" : ""].filter(Boolean).join(" ");
-      return `<div class="${cls}" data-tree-id="${esc(n.id)}" style="padding-left:${4 + depth * 15}px">${caret}<span class="lb-tree-grip">⋮⋮</span><span class="lb-nav-label${renamed ? " is-renamed" : ""}" data-nav-label="${esc(n.id)}" title="${esc(t3("Double-click to rename"))}">${esc(label)}</span><span class="lb-nav-actions"><button type="button" class="lb-nav-btn" data-nav-rename="${esc(n.id)}" title="${esc(t3("Rename (F2)"))}">${ICON.pencil}</button><button type="button" class="lb-nav-btn${s.hidden ? " is-on" : ""}" data-nav-hide="${esc(n.id)}" aria-pressed="${s.hidden ? "true" : "false"}" title="${esc(s.hidden ? t3("Show in editor") : t3("Hide in editor (visitors still see it)"))}">${s.hidden ? ICON.eyeOff : ICON.eye}</button><button type="button" class="lb-nav-btn${s.locked ? " is-on" : ""}" data-nav-lock="${esc(n.id)}" aria-pressed="${s.locked ? "true" : "false"}" title="${esc(s.locked ? t3("Unlock") : t3("Lock"))}">${s.locked ? ICON.lock : ICON.unlock}</button></span></div>`;
+      return `<div class="${cls}" data-tree-id="${esc(n.id)}" draggable="${s.locked ? "false" : "true"}" style="padding-left:${4 + depth * 15}px">${caret}<span class="lb-tree-grip">⋮⋮</span><span class="lb-nav-label${renamed ? " is-renamed" : ""}" data-nav-label="${esc(n.id)}" title="${esc(t3("Double-click to rename"))}">${esc(label)}</span><span class="lb-nav-actions"><button type="button" class="lb-nav-btn" data-nav-rename="${esc(n.id)}" title="${esc(t3("Rename (F2)"))}">${ICON.pencil}</button><button type="button" class="lb-nav-btn${s.hidden ? " is-on" : ""}" data-nav-hide="${esc(n.id)}" aria-pressed="${s.hidden ? "true" : "false"}" title="${esc(s.hidden ? t3("Show in editor") : t3("Hide in editor (visitors still see it)"))}">${s.hidden ? ICON.eyeOff : ICON.eye}</button><button type="button" class="lb-nav-btn${s.locked ? " is-on" : ""}" data-nav-lock="${esc(n.id)}" aria-pressed="${s.locked ? "true" : "false"}" title="${esc(s.locked ? t3("Unlock") : t3("Lock"))}">${s.locked ? ICON.lock : ICON.unlock}</button></span></div>`;
     }
     app.treeHTML = function treeHTML(nodes, depth = 0) {
       return (nodes || []).map((n) => {
@@ -25229,6 +25075,60 @@ const lb123Watch = () => {
         },
         true
       );
+      let dragId = null;
+      const clear = () => nav.querySelectorAll(".is-drop-before,.is-drop-after,.is-drop-inside,.is-dragging").forEach((x) => x.classList.remove("is-drop-before", "is-drop-after", "is-drop-inside", "is-dragging"));
+      const zone = (row, e) => {
+        const r = row.getBoundingClientRect();
+        const y = (e.clientY - r.top) / Math.max(1, r.height);
+        const hit = find(row.dataset.treeId);
+        const canIn = !!(hit && typeof app.acceptsInside === "function" && app.acceptsInside(hit.node));
+        if (canIn && y > 0.25 && y < 0.75) return "inside";
+        return y < 0.5 ? "before" : "after";
+      };
+      nav.addEventListener("dragstart", (e) => {
+        const row = e.target.closest && e.target.closest("[data-tree-id]");
+        if (!row || e.target.closest("input") || row.getAttribute("draggable") !== "true") {
+          if (row) e.preventDefault();
+          return;
+        }
+        dragId = row.dataset.treeId;
+        row.classList.add("is-dragging");
+        try {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", dragId);
+        } catch (x) {
+        }
+      });
+      nav.addEventListener("dragover", (e) => {
+        if (!dragId) return;
+        const row = e.target.closest && e.target.closest("[data-tree-id]");
+        clear();
+        if (!row) return;
+        const src = find(dragId);
+        if (!src || row.dataset.treeId === dragId || app.contains(src.node, row.dataset.treeId) || app.navIsLocked(row.dataset.treeId)) return;
+        e.preventDefault();
+        try {
+          e.dataTransfer.dropEffect = "move";
+        } catch (x) {
+        }
+        row.classList.add("is-drop-" + zone(row, e));
+      });
+      nav.addEventListener("drop", (e) => {
+        if (!dragId) return;
+        const row = e.target.closest && e.target.closest("[data-tree-id]");
+        const id = dragId;
+        dragId = null;
+        if (!row) return clear();
+        e.preventDefault();
+        const z = zone(row, e);
+        clear();
+        if (row.dataset.treeId === id) return;
+        if (typeof app.moveExisting === "function") app.moveExisting(id, row.dataset.treeId, z === "inside" ? "inside" : z);
+      });
+      nav.addEventListener("dragend", () => {
+        dragId = null;
+        clear();
+      });
       nav.addEventListener("dblclick", (e) => {
         const span = e.target.closest("[data-nav-label]");
         if (!span) return;
@@ -25353,25 +25253,6 @@ const lb123Watch = () => {
 
   // src/editor/index.js
   installHooks();
-  /*
-   * A unit that another plugin registers under a core type (Pro's Price
-   * Table) has its own settings, but the canvas layers draw the core
-   * template for that type and never reach the editor/node/body_html
-   * filters. Run the filters on the final markup for these types so the
-   * plugin's preview is shown. Installed after every other bodyHTML layer.
-   */
-  function installReplacedUnitPreview() {
-    const replaced = (app.D.units || []).filter((u) => u && u.replaces_core).map((u) => u.type);
-    if (!replaced.length || !app.LB || !app.LB.hooks) return;
-    const paintBody = app.bodyHTML;
-    app.bodyHTML = function bodyHTMLReplacedUnits(n) {
-      const html = paintBody(n);
-      if (!n || replaced.indexOf(n.type) === -1) return html;
-      const helpers = { esc: app.esc, styleInline: app.styleInline, meta: app.meta, t: app.t, nodeHTML: (child) => app.nodeHTML(child) };
-      const own = app.LB.hooks.applyFilters("editor/node/body_html/" + n.type, void 0, n, helpers);
-      return app.LB.hooks.applyFilters("editor/node/body_html", typeof own === "string" ? own : html, n, helpers);
-    };
-  }
   function boot() {
     if (installState() === false) return;
     installBreakpoints();
@@ -25404,7 +25285,6 @@ const lb123Watch = () => {
     installRoleCaps();
     installHeartbeat();
     installCanvasSchema();
-    installReplacedUnitPreview();
     if (typeof app.nodeHTML === "function" && !app.nodeHTML.__lbSafe) {
       const paintNode = app.nodeHTML;
       app.nodeHTML = function nodeHTMLSafe(n) {

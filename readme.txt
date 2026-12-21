@@ -5,7 +5,7 @@ Tags: page builder, drag and drop, landing page, motion-graphics, website builde
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.4.7
+Stable tag: 2.4.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -359,6 +359,9 @@ Read the [documentation](https://canvasly.pro/sidcraft/overview.html) or [contac
 9. **AI Chat Bot can read any live URL and recreate the layout using native Sidcraft blocks. Whether you're migrating from another page builder or adapting a design you love, it’s easier than ever.  
 
 == Changelog ==
+
+= 2.4.8 =
+* Navigator: drag a row to reorder units, drop on the top or bottom edge to place before or after, or on the middle to move inside a container.
 
 = 2.4.7 =
 * Fix: a page started with "Add New Page" and designed in the builder stayed a hidden placeholder (auto-draft). It was missing from Pages and its Preview showed "Page not found". The builder now turns it into a normal draft when it opens or saves the page, so it is listed under Pages and Preview works.
