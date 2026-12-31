@@ -26,6 +26,9 @@ class Compat {
 		if ( class_exists( Duplicate::class ) ) {
 			Duplicate::init();
 		}
+		if ( class_exists( DuplicateLink::class ) ) {
+			DuplicateLink::init();
+		}
 		if ( class_exists( Multilingual::class ) ) {
 			Multilingual::init();
 		}

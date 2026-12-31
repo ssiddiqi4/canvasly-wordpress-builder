@@ -1,4 +1,8 @@
 === Sidcraft Page Builder: full changelog ===
+= 2.4.9 =
+* New: a Duplicate link in the list of posts and pages and on the edit screen. It copies the content, the Sidcraft Page Builder design, the featured image, categories, tags and other custom fields into a new item. Settings > General > Duplicate link: turn it on or off, choose which roles may use it, the status of the copy (Draft, Pending review, Private or the same as the original) and a title suffix such as (Copy).
+* Fix: when another plugin (Duplicate Page, Duplicate Post and similar) copied a page, the Sidcraft Page Builder design was not copied to the new page. It is copied now.
+
 = 2.4.8 =
 * Navigator: drag a row to reorder units, drop on the top or bottom edge to place before or after, or on the middle to move inside a container.
 

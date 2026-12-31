@@ -48,6 +48,10 @@ class AdminSettings {
 			'maintenance_exclude_roles'  => array( 'administrator' ),
 			'experiments'                => array(),
 			'rollback_keep'              => 3,
+			'duplicate_enabled'          => true,
+			'duplicate_roles'            => array( 'administrator', 'editor' ),
+			'duplicate_status'           => 'draft',
+			'duplicate_suffix'           => '(Copy)',
 		);
 	}
 
@@ -424,6 +428,12 @@ class AdminSettings {
 		$keep = absint( $src['rollback_keep'] ?? 3 );
 		$out['rollback_keep'] = max( 1, min( 10, $keep ? $keep : 3 ) );
 
+		$out['duplicate_enabled'] = self::to_bool( $src['duplicate_enabled'] ?? true );
+		$out['duplicate_roles']   = self::sanitize_roles( $src['duplicate_roles'] ?? array( 'administrator', 'editor' ) );
+		$dstatus                  = sanitize_key( (string) ( $src['duplicate_status'] ?? 'draft' ) );
+		$out['duplicate_status']  = in_array( $dstatus, array( 'draft', 'pending', 'private', 'same' ), true ) ? $dstatus : 'draft';
+		$out['duplicate_suffix']  = substr( sanitize_text_field( (string) ( $src['duplicate_suffix'] ?? '(Copy)' ) ), 0, 40 );
+
 		$out['experiments'] = class_exists( Experiments::class )
 			? Experiments::sanitize( $src['experiments'] ?? array() )
 			: array();
@@ -482,6 +492,11 @@ class AdminSettings {
 		$d['maintenance_exclude_roles'] = self::sanitize_roles( $d['maintenance_exclude_roles'] ?? array( 'administrator' ) );
 		$keep = absint( $d['rollback_keep'] ?? 3 );
 		$d['rollback_keep']          = max( 1, min( 10, $keep ? $keep : 3 ) );
+		$d['duplicate_enabled']      = self::to_bool( $d['duplicate_enabled'] ?? true );
+		$d['duplicate_roles']        = self::sanitize_roles( $d['duplicate_roles'] ?? array( 'administrator', 'editor' ) );
+		$dstatus = sanitize_key( (string) ( $d['duplicate_status'] ?? 'draft' ) );
+		$d['duplicate_status']       = in_array( $dstatus, array( 'draft', 'pending', 'private', 'same' ), true ) ? $dstatus : 'draft';
+		$d['duplicate_suffix']       = substr( sanitize_text_field( (string) ( $d['duplicate_suffix'] ?? '(Copy)' ) ), 0, 40 );
 		$d['experiments']            = class_exists( Experiments::class ) ? Experiments::sanitize( $d['experiments'] ?? array() ) : array();
 		return $d;
 	}
@@ -617,6 +632,7 @@ class AdminSettings {
 				'recaptcha_site_key', 'recaptcha_secret_key', 'css_print_method', 'font_display', 'google_fonts_local',
 				'editor_loader_mode', 'unit_cache', 'unit_cache_ttl', 'lazy_load', 'optimized_markup', 'experiments',
 				'maintenance_mode', 'maintenance_template', 'maintenance_exclude_roles', 'safe_mode', 'rollback_keep',
+				'duplicate_enabled', 'duplicate_roles', 'duplicate_status', 'duplicate_suffix',
 			)
 		);
 		$out = array();
@@ -626,6 +642,10 @@ class AdminSettings {
 			$out['disable_default_fonts']  = ! empty( $p['disable_default_fonts'] );
 			$out['menu_open_links']        = ! empty( $p['menu_open_links'] );
 			$out['menu_open_scroll']       = ! empty( $p['menu_open_scroll'] );
+			$out['duplicate_enabled']      = ! empty( $p['duplicate_enabled'] );
+			$out['duplicate_roles']        = isset( $p['duplicate_roles'] ) && is_array( $p['duplicate_roles'] ) ? $p['duplicate_roles'] : array();
+			$out['duplicate_status']       = $p['duplicate_status'] ?? 'draft';
+			$out['duplicate_suffix']       = $p['duplicate_suffix'] ?? '(Copy)';
 		} elseif ( $tab === 'integrations' ) {
 			$out['google_maps_api_key'] = $p['google_maps_api_key'] ?? '';
 			$out['recaptcha_type']      = $p['recaptcha_type'] ?? 'v2';
@@ -989,6 +1009,24 @@ class AdminSettings {
 		echo '<label><input type="checkbox" name="menu_open_links" value="1"' . ( ! empty( $d['menu_open_links'] ) ? ' checked' : '' ) . '> ' . esc_html__( 'Let buttons and links open a dropdown in the Site Menu', 'sidcraft-page-builder' ) . '</label><br>';
 		echo '<label><input type="checkbox" name="menu_open_scroll" value="1"' . ( ! empty( $d['menu_open_scroll'] ) ? ' checked' : '' ) . '> ' . esc_html__( 'Scroll to the top of the page first', 'sidcraft-page-builder' ) . '</label>';
 		echo '<p class="description">' . esc_html__( 'Set a button or link address to #open-menu- followed by the menu item name in lowercase, with dashes instead of spaces. Example: for a menu item called “Buy Tickets”, use #open-menu-buy-tickets. When a visitor clicks it, the page scrolls to the top and that dropdown opens. On phones the menu unfolds first. If no menu item matches, the link does nothing.', 'sidcraft-page-builder' ) . '</p>';
+		echo '</td></tr>';
+		$dsel = (array) ( $d['duplicate_roles'] ?? array( 'administrator', 'editor' ) );
+		echo '<tr><th>' . esc_html__( 'Duplicate link', 'sidcraft-page-builder' ) . '</th><td>';
+		echo '<label><input type="checkbox" name="duplicate_enabled" value="1"' . ( ! empty( $d['duplicate_enabled'] ) ? ' checked' : '' ) . '> ' . esc_html__( 'Show a Duplicate link in the list of posts and pages and on the edit screen', 'sidcraft-page-builder' ) . '</label>';
+		echo '<p class="description">' . esc_html__( 'Copies the content, the Sidcraft Page Builder design, the featured image, categories, tags and other custom fields into a new item.', 'sidcraft-page-builder' ) . '</p>';
+		echo '<p><strong>' . esc_html__( 'Roles that may duplicate', 'sidcraft-page-builder' ) . '</strong></p><fieldset>';
+		foreach ( self::role_choices() as $slug => $label ) {
+			echo '<label class="lb-settings-check"><input type="checkbox" name="duplicate_roles[]" value="' . esc_attr( $slug ) . '"' . ( in_array( $slug, $dsel, true ) ? ' checked' : '' ) . '> ' . esc_html( $label ) . '</label>';
+		}
+		echo '</fieldset><p class="description">' . esc_html__( 'A person can still only duplicate items they are allowed to edit.', 'sidcraft-page-builder' ) . '</p>';
+		$dstat = (string) ( $d['duplicate_status'] ?? 'draft' );
+		echo '<p><label for="lb-dup-status"><strong>' . esc_html__( 'Status of the copy', 'sidcraft-page-builder' ) . '</strong></label><br><select id="lb-dup-status" name="duplicate_status">';
+		foreach ( array( 'draft' => __( 'Draft', 'sidcraft-page-builder' ), 'pending' => __( 'Pending review', 'sidcraft-page-builder' ), 'private' => __( 'Private', 'sidcraft-page-builder' ), 'same' => __( 'Same as the original', 'sidcraft-page-builder' ) ) as $v => $l ) {
+			echo '<option value="' . esc_attr( $v ) . '"' . ( $dstat === $v ? ' selected' : '' ) . '>' . esc_html( $l ) . '</option>';
+		}
+		echo '</select></p>';
+		echo '<p><label for="lb-dup-suffix"><strong>' . esc_html__( 'Title suffix', 'sidcraft-page-builder' ) . '</strong></label><br><input class="regular-text" id="lb-dup-suffix" name="duplicate_suffix" type="text" maxlength="40" value="' . esc_attr( (string) ( $d['duplicate_suffix'] ?? '(Copy)' ) ) . '"></p>';
+		echo '<p class="description">' . esc_html__( 'Added after the title of the copy, for example “About us (Copy)”. Leave empty for no suffix.', 'sidcraft-page-builder' ) . '</p>';
 		echo '</td></tr></tbody></table>';
 	}
 

@@ -5,7 +5,7 @@ Tags: page builder, drag and drop, landing page, motion-graphics, website builde
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.4.8
+Stable tag: 2.4.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,6 +92,7 @@ Plus, after your pages are created, you can seamlessly convert and save them as 
 
 = Site tools =
 
+* **Duplicate link**: copy a post or page, with its design, from the list or the edit screen. Choose the roles, the status of the copy and a title suffix under Settings > General.
 * Link any button to `#open-menu-buy-tickets` (the menu item name in lowercase with dashes) to open that dropdown in the Site Menu (Settings > General).
 * Maintenance and Coming Soon mode, Safe mode, one-click rollback to an earlier version, Replace URL tool, system info, roles, Units Manager and experiments.
 * Yoast SEO and Rank Math see your content; WPML and Polylang can translate it. Import Elementor pages with a side-by-side review and revert at any time. REST routes, WP-CLI commands and hooks for developers.
@@ -359,6 +360,10 @@ Read the [documentation](https://canvasly.pro/sidcraft/overview.html) or [contac
 9. **AI Chat Bot can read any live URL and recreate the layout using native Sidcraft blocks. Whether you're migrating from another page builder or adapting a design you love, it’s easier than ever.  
 
 == Changelog ==
+
+= 2.4.9 =
+* New: a Duplicate link in the list of posts and pages and on the edit screen. It copies the content, the Sidcraft Page Builder design, the featured image, categories, tags and other custom fields into a new item. Settings > General > Duplicate link: turn it on or off, choose which roles may use it, the status of the copy (Draft, Pending review, Private or the same as the original) and a title suffix such as (Copy).
+* Fix: when another plugin (Duplicate Page, Duplicate Post and similar) copied a page, the Sidcraft Page Builder design was not copied to the new page. It is copied now.
 
 = 2.4.8 =
 * Navigator: drag a row to reorder units, drop on the top or bottom edge to place before or after, or on the middle to move inside a container.

@@ -158,7 +158,7 @@ class Meta {
 	 */
 	public static function is_ours( $key ) {
 		$key = (string) $key;
-		return strpos( $key, '_lb_' ) === 0;
+		return strpos( $key, '_sidsyn_' ) === 0 || strpos( $key, '_lb_' ) === 0;
 	}
 
 	/**

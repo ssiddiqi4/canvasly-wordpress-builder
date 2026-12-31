@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Sidcraft Page Builder w/ AI MCP
  * Description: A lightweight, independent visual page builder for WordPress.
- * Version: 2.4.8
+ * Version: 2.4.9
  * Requires at least: 6.9
  * Requires PHP: 7.4
  * Author: Sidcraft Page Builder
@@ -53,7 +53,7 @@ if ( ! defined( 'SIDCRAFT_PAGE_BUILDER_URL' ) ) {
 	define( 'SIDCRAFT_PAGE_BUILDER_URL', plugin_dir_url( __FILE__ ) );
 }
 if ( ! defined( 'SIDCRAFT_PAGE_BUILDER_VERSION' ) ) {
-	define( 'SIDCRAFT_PAGE_BUILDER_VERSION', '2.4.8' );
+	define( 'SIDCRAFT_PAGE_BUILDER_VERSION', '2.4.9' );
 }
 
 /**
@@ -221,7 +221,7 @@ if ( is_readable( $sidcraft_page_builder_template_block ) ) {
  * analysis plugins read post content from the block editor.
  */
 $sidcraft_page_builder_compat = SIDCRAFT_PAGE_BUILDER_PATH . 'includes/compatibility/';
-foreach ( array( 'meta', 'import-export', 'duplicate', 'multilingual', 'seo', 'cache', 'theme-support', 'compat' ) as $sidcraft_page_builder_compat_file ) {
+foreach ( array( 'meta', 'import-export', 'duplicate', 'duplicate-link', 'multilingual', 'seo', 'cache', 'theme-support', 'compat' ) as $sidcraft_page_builder_compat_file ) {
 	$sidcraft_page_builder_compat_path = $sidcraft_page_builder_compat . 'class-' . $sidcraft_page_builder_compat_file . '.php';
 	if ( is_readable( $sidcraft_page_builder_compat_path ) ) {
 		require_once $sidcraft_page_builder_compat_path;
@@ -318,7 +318,7 @@ if ( sidcraft_page_builder_native_editor_zero_bootstrap() ) {
 }
 
 if ( ! defined( 'SIDCRAFT_PAGE_BUILDER_VERSION' ) ) {
-	define( 'SIDCRAFT_PAGE_BUILDER_VERSION', '2.4.8' );
+	define( 'SIDCRAFT_PAGE_BUILDER_VERSION', '2.4.9' );
 }
 if ( ! defined( 'SIDCRAFT_PAGE_BUILDER_FILE' ) ) {
 	define( 'SIDCRAFT_PAGE_BUILDER_FILE', __FILE__ );
