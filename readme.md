@@ -116,7 +116,9 @@ pages and tabs.
 Integrations, Advanced, Performance, Tools, and Features. Units Manager and Role
 Manager control which units each role can use. Maintenance and Coming Soon, per-
 user Safe Mode, System Info, Replace URL, and rollback from stored plugin ZIPs
-live under Tools.
+live under Tools. A **Duplicate** link on the post and page list and on the edit
+screen copies an item with its design; the roles, status of the copy and title
+suffix are set under General.
 ```
 
 ```
